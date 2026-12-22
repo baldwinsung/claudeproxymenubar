@@ -59,6 +59,40 @@ repos. Read the scripts, then pin what you checked: use a release tag in the URL
 instead of `main`, with `VERSION=v1.N sh` (Mac) or `sudo REF=v1.N sh` (proxy).
 There is no auto-update.
 
+## Point Claude Code at the proxy
+
+On Claude's machine (Linux or macOS):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/baldwinsung/claudeproxymenubar/main/claude-proxy.sh |
+  sudo sh -s -- http://<proxy>:3128
+```
+
+Restart Claude Code and check the proxy line in `/status`. A second argument
+replaces the `NO_PROXY` list (default `localhost,127.0.0.1`). The script writes
+`50-proxy.json` in Claude Code's root-owned
+[managed settings](https://code.claude.com/docs/en/managed-settings) drop-in folder:
+
+```json
+{
+  "env": {
+    "HTTPS_PROXY": "http://<proxy>:3128",
+    "HTTP_PROXY": "http://<proxy>:3128",
+    "NO_PROXY": "localhost,127.0.0.1"
+  }
+}
+```
+
+- **This setting is not the lock.** It tells Claude Code where to go; other
+  programs, and anything that unsets the variables, can ignore it. Your firewall
+  must block every route out from Claude's machine except the proxy. If Claude's
+  user has `sudo` there, it can also edit this file.
+- **Other tools** (git, curl, package managers) need their own proxy settings.
+- **Squid must allow** at least `api.anthropic.com`, `claude.ai` and
+  `platform.claude.com`; see the
+  [full list](https://code.claude.com/docs/en/network-config#network-access-requirements).
+- SOCKS proxies are not supported by Claude Code.
+
 ## Test
 
 Block from the menu, then from Claude's machine:
