@@ -5,13 +5,15 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write   # gh release create
 
 jobs:
   build:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # version = commit count
 
       - name: Build (universal, ad-hoc signed)
         run: |
@@ -30,9 +32,10 @@ jobs:
           ditto -c -k --keepParent ClaudeProxyMenuBar.app ClaudeProxyMenuBar.zip
           shasum -a 256 ClaudeProxyMenuBar.zip | tee ClaudeProxyMenuBar.zip.sha256
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ClaudeProxyMenuBar
-          path: |
-            ClaudeProxyMenuBar.zip
-            ClaudeProxyMenuBar.zip.sha256
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v1.$(git rev-list --count HEAD)"
+          gh release create "$tag" ClaudeProxyMenuBar.zip ClaudeProxyMenuBar.zip.sha256 \
+            --target "$GITHUB_SHA" --title "$tag" --notes "Built from $GITHUB_SHA"

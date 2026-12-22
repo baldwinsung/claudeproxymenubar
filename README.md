@@ -18,10 +18,13 @@ proxies or anything that manages them.
 3. Add `squid.conf.snippet` to squid.conf with your own exempt addresses; deploy one node at a time.
 4. `mkdir -p ~/.config/claudeproxymenubar`, and put each node address on its own line in `nodes` there.
 5. `ssh -F /dev/null -i ~/.ssh/claude-gate killswitch@<node> status` once per node, to record host keys.
-6. Download the `ClaudeProxyMenuBar` artifact from the Actions run of a commit you have read.
-   Run `shasum -a 256 -c ClaudeProxyMenuBar.zip.sha256`, then
-   `ditto -x -k ClaudeProxyMenuBar.zip ~/Applications`, `xattr -dr com.apple.quarantine`
-   on the app, and open it. There is no auto-update.
+6. Install the app:
+   ```sh
+   curl -fsSL https://raw.githubusercontent.com/baldwinsung/claudeproxymenubar/main/install.sh | sh -s -- <node1> <node2>
+   ```
+   It writes the node list (step 4) and makes the key (step 1) if missing. There is no
+   auto-update. Claude may be able to push to your repos, so read `install.sh` first and
+   set `VERSION=v1.N` to pin a release you have checked.
 
 ## Lock down
 Remove every login Claude's machine has on the proxy nodes.
