@@ -7,7 +7,7 @@ proxies or anything that manages them.
 ## Setup (from the Mac)
 1. `ssh-keygen -t ed25519 -f ~/.ssh/claude-gate -N ''`
 2. On each proxy node (Alpine with OpenRC), as an admin user:
-   - `sudo install -o root -g root -m 755 claude-gate /usr/local/sbin/`
+   - `sudo install -d /usr/local/sbin` (Alpine has none), then `sudo install -o root -g root -m 755 claude-gate /usr/local/sbin/`
    - `sudo adduser -D killswitch && echo 'killswitch:*' | sudo chpasswd -e`
    - `/home/killswitch/.ssh/authorized_keys`, owned by root, mode 644:
      `restrict,command="sudo -n /usr/local/sbin/claude-gate $SSH_ORIGINAL_COMMAND" <claude-gate.pub>`
