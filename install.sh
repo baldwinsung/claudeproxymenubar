@@ -28,12 +28,24 @@ main() {
     conf="$HOME/.config/claudeproxymenubar"
     mkdir -p "$conf" "$HOME/.ssh"
     [ $# -eq 0 ] || printf '%s\n' "$@" > "$conf/nodes"
-    if [ ! -f "$HOME/.ssh/claude-gate" ]; then
-        ssh-keygen -q -t ed25519 -f "$HOME/.ssh/claude-gate" -N ''
-        echo "New key. Add this to killswitch on each proxy node (see README):"
-        cat "$HOME/.ssh/claude-gate.pub"
+    [ -f "$HOME/.ssh/claude-gate" ] || ssh-keygen -q -t ed25519 -f "$HOME/.ssh/claude-gate" -N ''
+
+    # Record each node's host key; ssh asks you to confirm the fingerprint.
+    if [ -s "$conf/nodes" ]; then
+        while read -r node <&3; do
+            [ -n "$node" ] || continue
+            ssh -F /dev/null -i "$HOME/.ssh/claude-gate" -o IdentitiesOnly=yes -o ConnectTimeout=5 \
+                -o PasswordAuthentication=no -o KbdInteractiveAuthentication=no \
+                "killswitch@$node" status </dev/null || echo "$node: not set up yet (run proxy-install.sh there)"
+        done 3< "$conf/nodes"
+    else
+        echo "No nodes saved. Re-run with: sh -s -- <node1> <node2>"
     fi
+
     open "$HOME/Applications/$name.app"
     echo "Installed. Look for 'Claude' in the menu bar."
+    echo
+    echo "On each proxy node (fill in the subnet to block and any exempt addresses):"
+    echo "  wget -qO- https://raw.githubusercontent.com/$repo/${VERSION:-main}/proxy-install.sh | sudo sh -s -- --key '$(cat "$HOME/.ssh/claude-gate.pub")' --block <subnet> --exempt '<ip> <ip>'"
 }
 main "$@"

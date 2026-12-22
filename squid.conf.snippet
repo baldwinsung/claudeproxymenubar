@@ -1,7 +1,0 @@
-# Add to squid.conf, ABOVE every "http_access" line.
-acl killed src "/etc/squid/killed.acl"
-# other hosts in the blocked subnet that keep working (example addresses)
-acl gate_exempt src 192.0.2.53 192.0.2.54
-http_access deny killed !gate_exempt
-# restart drops open tunnels after 1s instead of the default 30s
-shutdown_lifetime 1 seconds
