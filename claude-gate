@@ -1,0 +1,24 @@
+#!/bin/sh
+# /usr/local/sbin/claude-gate on each proxy node (root:root 0755).
+# usage: claude-gate allow|deny|status
+set -eu
+ACL=/etc/squid/killed.acl
+CONF=/etc/squid/squid.conf
+NET=/etc/squid/claude-gate.net   # one line: the subnet or address to block
+
+apply() {
+    squid -k parse >/dev/null 2>&1 || { echo error-bad-config; exit 1; }
+    rc-service squid restart >/dev/null 2>&1 || { echo error-restart; exit 1; }
+}
+status() {
+    grep -q '^http_access deny killed ' "$CONF" || { echo error-rule-missing; return 1; }
+    rc-service squid status >/dev/null 2>&1 || { echo error-squid-down; return 1; }
+    if grep -q . "$ACL"; then echo blocked; else echo allowed; fi
+}
+case "${1:-}" in
+    deny)   grep -q . "$NET" || { echo error-no-subnet; exit 1; }
+            cat "$NET" > "$ACL"; apply; status ;;
+    allow)  : > "$ACL"; apply; status ;;
+    status) status ;;
+    *)      echo "usage: claude-gate allow|deny|status" >&2; exit 2 ;;
+esac

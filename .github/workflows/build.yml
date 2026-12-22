@@ -1,0 +1,38 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build (universal, ad-hoc signed)
+        run: |
+          app=ClaudeProxyMenuBar.app
+          mkdir -p "$app/Contents/MacOS"
+          for arch in arm64 x86_64; do
+            swiftc -O -target "$arch-apple-macos13" main.swift -o "bin-$arch"
+          done
+          lipo -create bin-arm64 bin-x86_64 -output "$app/Contents/MacOS/ClaudeProxyMenuBar"
+          cp Info.plist "$app/Contents/Info.plist"
+          codesign --force -s - "$app"
+          codesign --verify --strict "$app"
+
+      - name: Package
+        run: |
+          ditto -c -k --keepParent ClaudeProxyMenuBar.app ClaudeProxyMenuBar.zip
+          shasum -a 256 ClaudeProxyMenuBar.zip | tee ClaudeProxyMenuBar.zip.sha256
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ClaudeProxyMenuBar
+          path: |
+            ClaudeProxyMenuBar.zip
+            ClaudeProxyMenuBar.zip.sha256
